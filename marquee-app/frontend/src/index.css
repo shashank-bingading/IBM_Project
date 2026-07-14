@@ -1,0 +1,103 @@
+/* ==========================================================================
+   MARQUEE (CANON) — Global Styles & Tailwind v4 Theme
+   ========================================================================== */
+
+@import "tailwindcss";
+
+/* -- Fonts ----------------------------------------------------------------
+   Outfit: ultra-bold geometric display face (700/900) used for headers,
+   the "sanctum" workspace title, and any tracker-spaced uppercase labels.
+   -------------------------------------------------------------------------- */
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;900&family=Syne:wght@700;800&display=swap");
+
+/* -- Theme tokens -----------------------------------------------------------
+   All custom design tokens live here so Tailwind generates utilities like
+   bg-obsidian-deep, text-cream, border-accent-cool, etc.
+   -------------------------------------------------------------------------- */
+@theme {
+  --font-sans: "Outfit", "Syne", ui-sans-serif, system-ui, sans-serif;
+
+  /* Surfaces */
+  --color-obsidian-deep: #0d1321;
+  --color-obsidian-card: #1d2d44;
+  --color-obsidian-border: #3e5c76;
+
+  /* Text */
+  --color-cream: #f0ebd8;
+  --color-cream-light: #ffffff;
+  --color-cream-muted: #748cab;
+
+  /* Carnival accents */
+  --color-accent-cool: #ff007f;
+  --color-accent-cool-muted: #3b001e;
+}
+
+/* -- Base layer -------------------------------------------------------------
+   -------------------------------------------------------------------------- */
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background-color: var(--color-obsidian-deep);
+  color: var(--color-cream);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-sans);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+/* -- Scrollbars ---------------------------------------------------------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-obsidian-border) var(--color-obsidian-deep);
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--color-obsidian-deep);
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--color-obsidian-border);
+  border-radius: 999px;
+  border: 2px solid var(--color-obsidian-deep);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-accent-cool);
+}
+
+/* -- Utility: tracker-spaced uppercase headers (e.g. "LIBRARY SANCTUM") -- */
+.tracker-heading {
+  text-transform: uppercase;
+  letter-spacing: 0.35em;
+}
+
+/* -- Utility: live status pulse dot --------------------------------------- */
+@keyframes status-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 0, 127, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(255, 0, 127, 0);
+  }
+}
+
+.status-dot {
+  animation: status-pulse 2s infinite;
+}
