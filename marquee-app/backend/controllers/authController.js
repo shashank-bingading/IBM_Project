@@ -79,4 +79,23 @@ async function login(req, res) {
   }
 }
 
-module.exports = { signup, login };
+/**
+ * GET /api/auth/me
+ * -----------------------------------------------------------------------
+ * Returns the currently authenticated user, resolved from the Bearer
+ * token by the requireAuth middleware (req.userId).
+ * -----------------------------------------------------------------------
+ */
+async function me(req, res) {
+  try {
+    const user = await User.findById(req.userId);
+    if (!user) return res.status(404).json({ error: "user not found" });
+
+    return res.status(200).json({ user: toPublicUser(user) });
+  } catch (err) {
+    console.error("[auth] me error:", err.message);
+    return res.status(500).json({ error: "failed to fetch user" });
+  }
+}
+
+module.exports = { signup, login, me };

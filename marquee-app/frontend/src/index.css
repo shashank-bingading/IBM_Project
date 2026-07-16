@@ -2,13 +2,16 @@
    MARQUEE (CANON) — Global Styles & Tailwind v4 Theme
    ========================================================================== */
 
-@import "tailwindcss";
-
 /* -- Fonts ----------------------------------------------------------------
    Outfit: ultra-bold geometric display face (700/900) used for headers,
    the "sanctum" workspace title, and any tracker-spaced uppercase labels.
+   Must come before the Tailwind import below — @import "tailwindcss"
+   expands into a large generated CSS block at build time, and anything
+   after it is no longer "first" once that expansion happens.
    -------------------------------------------------------------------------- */
 @import url("https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;900&family=Syne:wght@700;800&display=swap");
+
+@import "tailwindcss";
 
 /* -- Theme tokens -----------------------------------------------------------
    All custom design tokens live here so Tailwind generates utilities like
