@@ -48,15 +48,17 @@ export default function App() {
     localStorage.removeItem("marquee_token");
     setAuthToken(null);
     setUser(null);
-    setProfile(null);
     setLibrary([]);
   };
 
-  const [activeTab, setActiveTab] = useState("library");
+  // Onboarding completion is persisted to the backend (User.profile), so
+  // it only ever shows once per account — not on every login.
+  const handleOnboardingComplete = async ({ mediaFocus, selectedGenres }) => {
+    const { data } = await api.patch("/api/auth/profile", { mediaFocus, selectedGenres });
+    setUser(data.user);
+  };
 
-  // Onboarding gates the workspace until a taste profile is picked. This
-  // stays session-only (not persisted to the backend) to keep things simple.
-  const [profile, setProfile] = useState(null);
+  const [activeTab, setActiveTab] = useState("library");
 
   // Library is lifted here so Discover (adding items) and LibraryView
   // (listing/editing items) always show the same up-to-date data.
@@ -74,8 +76,8 @@ export default function App() {
     return <Login onAuth={handleAuth} />;
   }
 
-  if (!profile) {
-    return <Onboarding onComplete={setProfile} />;
+  if (!user.profile?.onboarded) {
+    return <Onboarding onComplete={handleOnboardingComplete} />;
   }
 
   return (
@@ -114,7 +116,7 @@ export default function App() {
             <Recommendations onLibraryChange={setLibrary} />
           )}
           {activeTab === "quiz" && (
-            <Quiz selectedGenres={profile?.selectedGenres} />
+            <Quiz selectedGenres={user.profile?.selectedGenres} />
           )}
         </div>
       </main>
