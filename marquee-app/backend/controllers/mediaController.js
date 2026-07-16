@@ -1,3 +1,6 @@
+// backend/controllers/mediaController.js
+const User = require("../models/User");
+
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
 const GOOGLE_BOOKS_BASE_URL = "https://www.googleapis.com/books/v1/volumes";
 const GROQ_BASE_URL = "https://api.groq.com/openai/v1/chat/completions";
@@ -6,8 +9,7 @@ const GROQ_MODEL = "llama-3.1-8b-instant";
 /**
  * GET /api/media/search?query=...&type=movie|book
  * -----------------------------------------------------------------------
- * Thin proxy over TMDB (movies/shows) and the Google Books API, normalized
- * into a single shape the frontend can render regardless of source.
+ * Thin proxy over TMDB (movies/shows) and the Google Books API.
  * -----------------------------------------------------------------------
  */
 async function searchMedia(req, res) {
@@ -82,10 +84,7 @@ async function searchGoogleBooks(query) {
 /**
  * GET /api/media/quiz?selectedGenres=cyberpunk,gothic,dark-academia
  * -----------------------------------------------------------------------
- * Generates 3 multiple-choice trivia questions from the user's genre
- * taste profile via Groq (llama-3.1-8b-instant), returned as strict JSON.
- * Groq exposes an OpenAI-compatible chat completions endpoint with a
- * genuinely free tier — no billing account required.
+ * Generates 3 multiple-choice trivia questions via Groq.
  * -----------------------------------------------------------------------
  */
 async function generateQuiz(req, res) {
@@ -143,4 +142,122 @@ async function generateQuiz(req, res) {
   }
 }
 
-module.exports = { searchMedia, generateQuiz };
+/**
+ * GET /api/media/recommendations
+ * -----------------------------------------------------------------------
+ * Generates dynamic, AI-powered movie & book recommendations using Groq.
+ * -----------------------------------------------------------------------
+ */
+async function getRecommendations(req, res) {
+  try {
+    const user = await User.findById(req.userId);
+    if (!user) return res.status(404).json({ error: "user not found" });
+
+    const { library = [], profile = {} } = user;
+    const mediaFocus = profile?.mediaFocus || "both";
+    const selectedGenres = profile?.selectedGenres || [];
+
+    // Map existing items to exclude them from suggestions
+    const savedItemIds = new Set(library.map((item) => String(item.itemId)));
+
+    const libraryContext = library.map((item) => ({
+      title: item.title,
+      type: item.type,
+      rating: item.userRating || "Unrated",
+      notes: item.reviewNotes || "",
+    }));
+
+    const profileContext = {
+      mediaFocus,
+      favoriteGenres: selectedGenres,
+    };
+
+    // 1. Prompt Groq for personalized selections and rationales
+    const prompt = `
+      You are an expert media recommender. Analyze this user profile and library database:
+      Profile: ${JSON.stringify(profileContext)}
+      Library: ${JSON.stringify(libraryContext)}
+
+      Recommend exactly 6 movies and 6 books they do not have in their library. 
+      For each suggestion, provide a precise, highly-curated "aiReason" (max 12 words) explaining why this matches their taste.
+
+      Return ONLY strict JSON with this exact schema (do not wrap in markdown):
+      {
+        "movies": [{"title": "string", "aiReason": "string"}],
+        "books": [{"title": "string", "aiReason": "string"}]
+      }
+    `;
+
+    const response = await fetch(GROQ_BASE_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: GROQ_MODEL,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: "You are a strict JSON media recommendation assistant." },
+          { role: "user", content: prompt },
+        ],
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Groq responded ${response.status}`);
+    }
+
+    const data = await response.json();
+    const aiOutput = JSON.parse(data.choices[0].message.content);
+
+    let finalMovies = [];
+    let finalBooks = [];
+
+    // 2. Resolve recommended movie titles with TMDB
+    if ((mediaFocus === "screen" || mediaFocus === "both") && aiOutput.movies) {
+      for (const movie of aiOutput.movies) {
+        try {
+          const results = await searchTMDB(movie.title);
+          const validMatch = results.find((r) => !savedItemIds.has(String(r.itemId)));
+          if (validMatch) {
+            finalMovies.push({
+              ...validMatch,
+              aiReason: movie.aiReason,
+            });
+          }
+        } catch (err) {
+          console.error(`[Recommendations] Metadata search failed for: ${movie.title}`);
+        }
+      }
+    }
+
+    // 3. Resolve recommended book titles with Google Books
+    if ((mediaFocus === "page" || mediaFocus === "both") && aiOutput.books) {
+      for (const book of aiOutput.books) {
+        try {
+          const results = await searchGoogleBooks(book.title);
+          const validMatch = results.find((r) => !savedItemIds.has(String(r.itemId)));
+          if (validMatch) {
+            finalBooks.push({
+              ...validMatch,
+              aiReason: book.aiReason,
+            });
+          }
+        } catch (err) {
+          console.error(`[Recommendations] Metadata search failed for: ${book.title}`);
+        }
+      }
+    }
+
+    return res.status(200).json({
+      movies: finalMovies.slice(0, 6),
+      books: finalBooks.slice(0, 6),
+    });
+  } catch (err) {
+    console.error("[media] recommendation generation failed:", err.message);
+    return res.status(500).json({ error: "failed to generate recommendations" });
+  }
+}
+
+module.exports = { searchMedia, generateQuiz, getRecommendations };

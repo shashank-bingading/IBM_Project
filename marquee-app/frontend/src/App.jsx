@@ -6,6 +6,7 @@ import Discover from "./components/Discover";
 import LibraryView from "./components/LibraryView";
 import Quiz from "./components/Quiz";
 import api, { setAuthToken } from "./api";
+import Recommendations from "./components/Recommendation";
 
 /**
  * App
@@ -108,6 +109,9 @@ export default function App() {
           )}
           {activeTab === "discover" && (
             <Discover onLibraryChange={setLibrary} />
+          )}
+          {activeTab === "recommendations" && (
+            <Recommendations onLibraryChange={setLibrary} />
           )}
           {activeTab === "quiz" && (
             <Quiz selectedGenres={profile?.selectedGenres} />

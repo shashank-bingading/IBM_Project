@@ -1,4 +1,4 @@
-import { Library, Compass, Sparkles, UserCircle2, Film, LogOut } from "lucide-react";
+import { Library, Compass, Sparkles, UserCircle2, Film, LogOut,Gamepad2 } from "lucide-react";
 
 /**
  * Sidebar
@@ -15,7 +15,8 @@ import { Library, Compass, Sparkles, UserCircle2, Film, LogOut } from "lucide-re
 const NAV_ITEMS = [
   { key: "library", label: "Library", icon: Library },
   { key: "discover", label: "Discover", icon: Compass },
-  { key: "quiz", label: "Taste Quiz", icon: Sparkles },
+  { key: "recommendations", label: "Recommendations", icon: Sparkles },
+  { key: "quiz", label: "Taste Quiz", icon: Gamepad2 },
 ];
 
 export default function Sidebar({ activeTab, setActiveTab, user, onLogout }) {
