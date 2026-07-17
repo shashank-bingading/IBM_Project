@@ -98,4 +98,37 @@ async function me(req, res) {
   }
 }
 
-module.exports = { signup, login, me };
+/**
+ * PATCH /api/auth/profile
+ * Body: { mediaFocus, selectedGenres }
+ * -----------------------------------------------------------------------
+ * Saves the onboarding taste profile and marks the user as onboarded, so
+ * the frontend only shows the Onboarding flow once per account — not on
+ * every login.
+ * -----------------------------------------------------------------------
+ */
+async function updateProfile(req, res) {
+  try {
+    const { mediaFocus, selectedGenres } = req.body;
+
+    if (!["screen", "page", "both"].includes(mediaFocus)) {
+      return res.status(400).json({ error: "a valid mediaFocus is required" });
+    }
+    if (!Array.isArray(selectedGenres) || selectedGenres.length < 3) {
+      return res.status(400).json({ error: "at least 3 selectedGenres are required" });
+    }
+
+    const user = await User.findById(req.userId);
+    if (!user) return res.status(404).json({ error: "user not found" });
+
+    user.profile = { mediaFocus, selectedGenres, onboarded: true };
+    await user.save();
+
+    return res.status(200).json({ user: toPublicUser(user) });
+  } catch (err) {
+    console.error("[auth] updateProfile error:", err.message);
+    return res.status(500).json({ error: "failed to save profile" });
+  }
+}
+
+module.exports = { signup, login, me, updateProfile };
